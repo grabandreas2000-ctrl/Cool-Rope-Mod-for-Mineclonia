@@ -1,49 +1,32 @@
-# Cool Rope Mod for Mineclonia
+# Cool Rope for Mineclonia
 
-**Interner Modname:** `cool_rope`  
-**Namespace:** `cool_rope`  
-**Ziel:** aktuelle stabile Luanti-Version + aktuelle Mineclonia-Version
+A Luanti/Mineclonia mod featuring a rope projectile and an original radioactive crawler.
 
 ## Installation
 
-1. ZIP entpacken.
-2. Den Ordner `cool_rope` in den Luanti-Modordner der Mineclonia-Welt kopieren.
-3. In der Weltverwaltung den Mod aktivieren oder in `world.mt` `load_mod_cool_rope = true` setzen.
-4. Welt neu starten.
+1. Extract the mod folder into the Luanti mods directory for the world.
+2. Enable `cool_rope` in the world settings.
+3. Restart the world.
 
-Der Mod benötigt keine zusätzlichen Mod-Abhängigkeiten. Mineclonia-Endblöcke werden nur verwendet, wenn `mcl_end:purpur_block` registriert ist.
+The `mcl_end` integration is optional; automatic crawler spawning is registered when `mcl_end:purpur_block` is available.
 
-## Steuerung
+## Controls
 
-- **Netzschuss:** Mit Rechtsklick bzw. `place` in Blickrichtung auf einen Block außerhalb der normalen Handreichweite schießen. Die Hand muss nicht leer sein.
-- **Halten:** Die Verbindung bleibt bestehen, solange `place` gedrückt bleibt.
-- **Loslassen:** Verbindung wird getrennt; die aktuelle Geschwindigkeit bleibt erhalten.
-- **Wand-/Deckenklettern:** `Aux1` halten und mit der normalen Bewegungssteuerung laufen. Springen stößt von der Fläche ab.
-- **Testspinne:** `/cool_rope_test_spider` (Server-Privileg erforderlich).
+- **Shoot:** tap/right-click (`place`) while powers are active. A shot launches in the direction you are looking, with or without an immediate ray hit.
+- **Attach:** the projectile anchors to blocks or catches eligible entities it hits.
+- **Pull/reel:** tap `place` a second time after attaching to toggle reeling in. Tap again to stop reeling. Releasing the button does not break the rope.
+- **Detach:** death, leaving the server, or exceeding the maximum rope range removes the line.
+- **Wall crawl:** hold `Aux1` near a wall or ceiling.
+- **Test crawler:** `/cool_rope_test_spider` (requires server privilege).
 
-## Enthaltene Funktionen
+## Features
 
-- Radioaktive Entity mit Leuchteffekt und einmaliger Kräftevergabe.
-- Seltene Spawnversuche an Purpurblöcken im tiefen End-Bereich (Y zwischen -20000 und -31000), passend zu Mineclonias vertikal angeordnetem End.
-- Persistente Kräfte- und Biss-Metadaten.
-- Netzprojektil mit serverseitigem Raycast, begrenzter Reichweite/Flugzeit und Partikelspur.
-- Sichtbarer Netzfaden während Flug und Ankerphase.
-- Ankergebundene Seil-/Pendel-Näherung mit Schwerkraft und Erhalt der Geschwindigkeit beim Loslassen.
-- 30-Block-Reichweitenlimit.
-- Netzfesselung mehrerer Mobs mit automatischer Freigabe nach etwa 6,5 Sekunden.
-- 90-%-Ausweichversuch mit Prüfung der kompletten Spieler-Kollisionsbox links und rechts.
-- 80-%-Schadensreduktion und Schutz vor normalem Fallschaden; Void-Fall kann weiterhin tödlich sein.
-- 4-fache Bewegungsgeschwindigkeit und 2-facher Sprungfaktor.
-- Wand-, Seiten- und Deckenhaftung über temporäre Null-Gravitation.
-- Supersinn-Suche im 20-Block-Radius mit Richtungshinweis und Warnsound-Aufruf.
-- Besitzergebundener Wiederherstellungsblock mit Besitzer-Metadaten, auch beim Ablegen und Aufheben.
-- Grün-schwarzes Super-Sense-/Netzstatus-HUD mit eigener Spinnen-Icon-Textur.
+- 30-node maximum rope range; momentum and tangential swing velocity are retained while the rope constrains outward movement.
+- Normal fall damage is disabled while powers are active. Reaching the bottom void boundary is lethal.
+- Powers multiply movement speed by 4 and jump strength by 2.
+- A small original low-poly mesh is used for the radioactive crawler.
+- Optional, chance-based spawning on loaded Mineclonia purpur blocks, plus a privileged test-spawn command.
 
-## Tests
+## Notes
 
-1. `/cool_rope_test_spider` ausführen und die Spinne rechtsklicken oder schlagen.
-2. Mit Kräften in Richtung eines Blocks schauen, der weiter als die normale Handreichweite entfernt ist; `place` drücken und halten.
-3. Prüfen, ob Netzfaden und Anker sichtbar sind; Taste loslassen und prüfen, ob die Bewegung erhalten bleibt.
-4. Mobs mit einem Netzprojektil treffen und die automatische Freigabe nach etwa 6,5 Sekunden prüfen.
-5. Mit `Aux1` eine Wand und eine Decke berühren, bewegen und abspringen.
-6. Normalen Fallschaden und Void-Tod separat testen.
+The model in `models/cool_rope_radioactive_spider.obj` is newly authored for this mod. This code change does not constitute a legal audit of other assets; check that each texture and sound file you distribute is original or appropriately licensed.

@@ -3,4 +3,4 @@ cool_rope_projectile_speed (Web projectile speed) float 24 5 40
 cool_rope_max_range (Maximum web range) float 30 5 30
 cool_rope_hand_range (Fallback interaction range if Mineclonia setting is unavailable) float 4.5 1 10
 cool_rope_swing_strength (Web swing acceleration strength) float 9 1 20
-cool_rope_spider_spawn_chance (Radioactive spider chance per eligible purpur ABM check) float 0.05 0 1
+cool_rope_spider_spawn_chance (Radioactive crawler chance per eligible purpur ABM check) float 0.05 0 1

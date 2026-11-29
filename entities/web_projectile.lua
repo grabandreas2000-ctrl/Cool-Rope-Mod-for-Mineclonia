@@ -26,7 +26,6 @@ core.register_entity("cool_rope:web_projectile", {
     cool_rope.draw_web_line({x=pp.x,y=pp.y+1.35,z=pp.z}, pos)
    end
   end
-  -- Sweep the entire traveled segment so fast shots cannot skip thin targets.
   local ray = core.raycast(old, pos, true, true)
   for hit in ray do
    if hit.type == "node" and hit.under then
@@ -35,9 +34,9 @@ core.register_entity("cool_rope:web_projectile", {
     if anchor and player then cool_rope.attach_web(player, anchor) end
     self.object:remove()
     return
-   elseif hit.type == "object" and hit.ref and hit.ref ~= player then
+   elseif hit.type == "object" and hit.ref then
     local ent = hit.ref:get_luaentity()
-    if ent and ent.name ~= "cool_rope:web_projectile" then
+    if hit.ref ~= player and ent and ent.name ~= "cool_rope:web_projectile" then
      cool_rope.fetter_object(hit.ref, self.owner)
      self.object:remove()
      return
@@ -49,8 +48,8 @@ core.register_entity("cool_rope:web_projectile", {
    amount=2, time=0.08, minpos=pos, maxpos=pos,
    minvel={x=0,y=0,z=0}, maxvel={x=0,y=0.1,z=0},
    minacc={x=0,y=0,z=0}, maxacc={x=0,y=0,z=0},
-   minexptime=0.2, maxexptime=0.4,
-   minsize=1, maxsize=2, texture="cool_rope_web_projectile.png",
+   minexptime=0.2, maxexptime=0.4, minsize=1, maxsize=2,
+   texture="cool_rope_web_projectile.png",
   })
  end,
 })

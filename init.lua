@@ -1,4 +1,3 @@
-
 local modpath = core.get_modpath(core.get_current_modname())
 
 cool_rope = {
@@ -13,33 +12,18 @@ local S = core.get_translator and core.get_translator("cool_rope")
 
 cool_rope.S = S
 
+local configured_spawn_chance = tonumber(core.settings:get("cool_rope_spider_spawn_chance"))
+    or tonumber(core.settings:get("cool_rope_super_hero_spawn_chance"))
+    or 0.05
+
 cool_rope.settings = {
     enabled = core.settings:get_bool("cool_rope_enabled", true),
-
-    projectile_speed =
-        core.settings:get("cool_rope_projectile_speed")
-        and tonumber(core.settings:get("cool_rope_projectile_speed"))
-        or 24,
-
-    max_range =
-        core.settings:get("cool_rope_max_range")
-        and tonumber(core.settings:get("cool_rope_max_range"))
-        or 30,
-
-    hand_range =
-        tonumber(core.settings:get("mcl_hand_range") or "")
-        or tonumber(core.settings:get("cool_rope_hand_range") or "")
-        or 4.5,
-
-    swing_strength =
-        core.settings:get("cool_rope_swing_strength")
-        and tonumber(core.settings:get("cool_rope_swing_strength"))
-        or 9,
-
-    spawn_chance =
-        core.settings:get("cool_rope_super_hero_spawn_chance")
-        and tonumber(core.settings:get("cool_rope_super_hero_spawn_chance"))
-        or 0.05,
+    projectile_speed = tonumber(core.settings:get("cool_rope_projectile_speed")) or 24,
+    max_range = tonumber(core.settings:get("cool_rope_max_range")) or 30,
+    hand_range = tonumber(core.settings:get("mcl_hand_range") or "")
+        or tonumber(core.settings:get("cool_rope_hand_range") or "") or 4.5,
+    swing_strength = tonumber(core.settings:get("cool_rope_swing_strength")) or 9,
+    spawn_chance = configured_spawn_chance,
 }
 
 for _, file in ipairs({
@@ -52,15 +36,12 @@ for _, file in ipairs({
     "player/web_fetter.lua",
     "player/web_swinging.lua",
     "player/wall_crawling.lua",
-
     "entities/web_anchor.lua",
     "entities/web_projectile.lua",
     "entities/radioactive_creature.lua",
     "entities/web_knot.lua",
-
     "items/super_hero_restore.lua",
     "hud/super_hero_hud.lua",
-
     "effects/particles.lua"
 }) do
     dofile(modpath .. "/" .. file)
@@ -83,69 +64,58 @@ end)
 
 core.register_on_respawnplayer(function(player)
     local m = player:get_meta()
-
-    if m:get_int("cool_rope_ever_bitten") == 1
-    and m:get_int("cool_rope_active") == 0 then
+    if m:get_int("cool_rope_ever_bitten") == 1 and m:get_int("cool_rope_active") == 0 then
         cool_rope.give_restore(player)
     end
 end)
 
 core.register_globalstep(function(dt)
-    if not cool_rope.settings.enabled then
-        return
-    end
-
-    local step = dt
-
+    if not cool_rope.settings.enabled then return end
+    local limit = tonumber(core.get_mapgen_setting("mapgen_limit")) or 31000
     for _, player in ipairs(core.get_connected_players()) do
+        local pos = player:get_pos()
+        -- Some Mineclonia versions report void damage as ordinary fall damage,
+        -- so explicitly kill at the bottom of the map instead of trusting the reason.
+        if pos and pos.y <= -limit + 8 and player:get_hp() > 0 then
+            player:set_hp(0, {type="void", from="cool_rope_void"})
+        end
+
         local name = player:get_player_name()
         local state = cool_rope.players[name]
-
         if state and state.active then
             local controls = player:get_player_control()
             local pressed = controls.place == true
-
             if pressed and not state.place_was_down then
-                cool_rope.try_web_shot(player)
-
-            elseif not pressed and state.place_was_down then
-                cool_rope.stop_web(name)
+                if cool_rope.webs[name] then
+                    -- A second tap toggles reeling in while preserving the web line.
+                    local web = cool_rope.webs[name]
+                    web.reeling = not web.reeling
+                else
+                    cool_rope.try_web_shot(player)
+                end
             end
-
             state.place_was_down = pressed
-
-            cool_rope.update_swing(player, step)
-            cool_rope.update_wall_crawl(player, controls, step)
-            cool_rope.update_spider_sense(player, step)
-            cool_rope.update_abilities(player, step, controls)
+            cool_rope.update_swing(player, dt)
+            cool_rope.update_wall_crawl(player, controls, dt)
+            cool_rope.update_spider_sense(player, dt)
+            cool_rope.update_abilities(player, dt, controls)
             cool_rope.update_hud(player)
         end
     end
-
     cool_rope.update_webbed()
 end)
 
-core.log("action", "[cool_rope] Cool Rope Mod for Mineclonia loaded")
+core.log("action", "[cool_rope] Cool Rope loaded")
 
 core.register_chatcommand("cool_rope_test_spider", {
-    description = "Spawnt eine Test-Kreatur für Cool Rope",
+    description = "Spawn a test radioactive crawler",
     privs = {server = true},
-
     func = function(name)
         local player = core.get_player_by_name(name)
-
-        if not player then
-            return false, "Spieler nicht gefunden."
-        end
-
-        local pos = vector.add(
-            player:get_pos(),
-            {x = 0, y = 1, z = 2}
-        )
-
-        core.add_entity(pos, "cool_rope:radioactive_spider")
-
-        return true,
-            "Test-Kreatur gespawnt. Mit ihr interagieren, um die Kräfte zu testen."
+        if not player then return false, "Player not found." end
+        local pos = vector.add(player:get_pos(), {x=0, y=1, z=2})
+        local obj = core.add_entity(pos, "cool_rope:radioactive_spider")
+        if not obj then return false, "Could not spawn the crawler here." end
+        return true, "Test crawler spawned. Interact with it to activate the abilities."
     end,
 })
