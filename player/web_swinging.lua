@@ -50,8 +50,12 @@ function cool_rope.is_current_web_shot(name, shot_id, object)
 end
 
 function cool_rope.clear_web_projectile(name, shot_id, object)
-    if cool_rope.is_current_web_shot(name, shot_id, object) then
-        cool_rope.projectiles[name] = nil
+    if not cool_rope.is_current_web_shot(name, shot_id, object) then return end
+    cool_rope.projectiles[name] = nil
+    local state = cool_rope.players[name]
+    local web = cool_rope.webs[name]
+    if state and (not web or web.shot_id ~= shot_id) then
+        state.web_active = false
     end
 end
 
@@ -65,7 +69,7 @@ function cool_rope.attach_web(player, anchor, shot_id, projectile)
     local state = cool_rope.players[name]
     local anchor_pos = anchor:get_pos()
     local player_pos = player:get_pos()
-    if not state or not state.active or not state.place_was_down or not anchor_pos or not player_pos then
+    if not state or not state.active or not state.web_active or not anchor_pos or not player_pos then
         anchor:remove()
         cool_rope.clear_web_projectile(name, shot_id, projectile)
         return false
@@ -77,9 +81,8 @@ function cool_rope.attach_web(player, anchor, shot_id, projectile)
     cool_rope.webs[name] = {
         anchor=anchor,
         shot_id=shot_id,
-        length=math.max(2, math.min(cool_rope.settings.max_range, distance * 0.97)),
+        length=math.max(2, math.min(cool_rope.settings.max_range, distance * 0.98)),
         line_timer=0,
-        reeling=true,
     }
     cool_rope.clear_web_projectile(name, shot_id, projectile)
     return true
@@ -88,6 +91,8 @@ end
 function cool_rope.stop_web(name)
     -- Invalidate callbacks from any projectile that was removed or already hit.
     cool_rope.shot_ids[name] = (cool_rope.shot_ids[name] or 0) + 1
+    local state = cool_rope.players[name]
+    if state then state.web_active = false end
     local web = cool_rope.webs[name]
     if web then
         if web.anchor then web.anchor:remove() end
@@ -104,8 +109,11 @@ function cool_rope.update_swing(player, dt)
     if not web then return end
     if not web.anchor or not web.anchor:get_pos() then
         cool_rope.webs[name] = nil
+        local state = cool_rope.players[name]
+        if state then state.web_active = false end
         return
     end
+
     local position, anchor_pos = player:get_pos(), web.anchor:get_pos()
     if not position or not anchor_pos then
         cool_rope.stop_web(name)
@@ -113,31 +121,41 @@ function cool_rope.update_swing(player, dt)
     end
     local delta = vector.subtract(position, anchor_pos)
     local distance = vector.length(delta)
-    if distance > cool_rope.settings.max_range + 2 then cool_rope.stop_web(name); return end
+    if distance > cool_rope.settings.max_range + 2 then
+        cool_rope.stop_web(name)
+        return
+    end
+
     if distance > 0.01 then
         local outward = vector.divide(delta, distance)
-        local velocity = player:get_velocity()
+        local velocity = player:get_velocity() or {x=0,y=0,z=0}
         local radial_velocity = vector.dot(velocity, outward)
 
-        -- A taut rope preserves sideways speed to create a pendulum instead of snapping.
+        -- Remove only outward velocity when the rope is taut; tangential motion
+        -- remains intact and gravity naturally produces a pendulum swing.
         if distance >= web.length and radial_velocity > 0 then
             velocity = vector.subtract(velocity, vector.multiply(outward, radial_velocity))
             player:set_velocity(velocity)
+            radial_velocity = 0
         end
 
-        if web.reeling then
-            web.length = math.max(2, web.length - 5 * dt)
-            local inward_speed = math.max(0, -vector.dot(velocity, outward))
-            if inward_speed < 10 then
-                player:add_velocity(vector.multiply(outward, -math.min(8, (10 - inward_speed) * 2) * dt))
-            end
+        -- Reel smoothly toward the anchor while keeping a useful minimum length.
+        web.length = math.max(2, web.length - 2.5 * dt)
+        local inward_speed = math.max(0, -radial_velocity)
+        if inward_speed < 8 then
+            local pull = math.min(cool_rope.settings.swing_strength, (8 - inward_speed) * 1.5)
+            player:add_velocity(vector.multiply(outward, -pull * dt))
         end
 
+        -- Softly correct rope stretch instead of teleporting the player. A small
+        -- damping factor prevents oscillation from building up at the rope limit.
         local stretch = math.max(0, distance - web.length)
         if stretch > 0 then
-            player:add_velocity(vector.multiply(outward, -math.min(30, stretch * 14) * dt))
+            local correction = math.min(24, stretch * 10 + math.max(0, radial_velocity) * 2)
+            player:add_velocity(vector.multiply(outward, -correction * dt))
         end
     end
+
     web.line_timer = (web.line_timer or 0) + dt
     if web.line_timer >= 0.08 then
         web.line_timer = 0

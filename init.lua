@@ -69,18 +69,17 @@ core.register_globalstep(function(dt)
         local state = cool_rope.players[name]
         if state and state.active then
             local controls = player:get_player_control()
-            -- Luanti maps both PC right-click and the mobile place control here.
-            local holding_place = controls.place == true
-
-            -- Fire once on press; the shot and its rope exist only while held.
-            if holding_place and not state.place_was_down then
-                cool_rope.try_web_shot(player)
-            elseif not holding_place and state.place_was_down then
-                cool_rope.stop_web(name)
+            -- PC left-click is dig; mobile touch controls can report place.
+            -- Treat either as a press-toggle, not a hold action.
+            local web_button_down = controls.dig == true or controls.place == true
+            if web_button_down and not state.web_button_was_down then
+                if state.web_active then
+                    cool_rope.stop_web(name)
+                elseif cool_rope.try_web_shot(player) then
+                    state.web_active = true
+                end
             end
-            local web = cool_rope.webs[name]
-            if web then web.reeling = holding_place end
-            state.place_was_down = holding_place
+            state.web_button_was_down = web_button_down
 
             cool_rope.update_swing(player, dt)
             cool_rope.update_wall_crawl(player, controls, dt)
@@ -88,7 +87,7 @@ core.register_globalstep(function(dt)
             cool_rope.update_abilities(player, dt, controls)
             cool_rope.update_hud(player)
         elseif state then
-            state.place_was_down = false
+            state.web_button_was_down = false
         end
     end
     cool_rope.update_webbed()

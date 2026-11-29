@@ -22,25 +22,27 @@ if not core.registered_entities[entity_name] then
             self.owner = data.owner
             self.shot_id = data.shot_id
             self.age = 0
+            self.travelled = 0
             self.last_pos = self.object:get_pos()
         end,
         on_step=function(self, dt)
             self.age = self.age + dt
             local pos = self.object:get_pos()
-            if not pos or self.age > 2 then
+            if not pos or self.age > 3 then
                 remove_projectile(self)
                 return
             end
 
             local old = self.last_pos or pos
-            if vector.distance(old, pos) > cool_rope.settings.max_range then
+            self.travelled = self.travelled + vector.distance(old, pos)
+            if self.travelled > cool_rope.settings.max_range then
                 remove_projectile(self)
                 return
             end
 
             local player = self.owner and core.get_player_by_name(self.owner)
             local state = player and cool_rope.players[self.owner]
-            if not player or not state or not state.active or not state.place_was_down
+            if not player or not state or not state.active or not state.web_active
                 or not cool_rope.is_current_web_shot(self.owner, self.shot_id, self.object) then
                 remove_projectile(self)
                 return
@@ -55,7 +57,8 @@ if not core.registered_entities[entity_name] then
                 end
             end
 
-            -- Sweep the entire movement segment so fast shots cannot skip thin targets.
+            -- Sweep the full movement segment so a fast projectile cannot skip
+            -- thin blocks or entities between server updates.
             for hit in core.raycast(old, pos, true, true) do
                 if hit.type == "node" and hit.under then
                     local anchor_pos = hit.intersection_point
@@ -66,7 +69,7 @@ if not core.registered_entities[entity_name] then
                     if anchor then
                         cool_rope.attach_web(player, anchor, self.shot_id, self.object)
                     else
-                        cool_rope.clear_web_projectile(self.owner, self.shot_id, self.object)
+                        remove_projectile(self)
                     end
                     self.object:remove()
                     return
