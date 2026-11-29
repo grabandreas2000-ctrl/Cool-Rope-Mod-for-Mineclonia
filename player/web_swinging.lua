@@ -20,22 +20,26 @@ local function ray_target(player)
 end
 
 function cool_rope.try_web_shot(player)
+ local name = player:get_player_name()
  if not cool_rope.has_powers(player) or not empty_main_hand(player) then return false end
+ if cool_rope.webs[name] or cool_rope.projectiles[name] then return false end
  local origin = vector.add(player:get_pos(), {x=0,y=1.35,z=0})
  local direction = player:get_look_dir()
  local target = ray_target(player)
- -- The projectile can fly even when the initial ray has no hit; its own swept
- -- raycast detects blocks it reaches during flight.
- local data = core.serialize({owner=player:get_player_name(), target=target and target.object and "object" or "node"})
+ local data = core.serialize({owner=name, target=target and target.object and "object" or "node"})
  local projectile = core.add_entity(origin, "cool_rope:web_projectile", data)
  if not projectile then return false end
+ cool_rope.projectiles[name] = projectile
  projectile:set_velocity(vector.multiply(direction, cool_rope.settings.projectile_speed))
  return true
 end
 
 function cool_rope.attach_web(player, anchor)
  local name = player:get_player_name()
- cool_rope.stop_web(name)
+ local old = cool_rope.webs[name]
+ if old and old.anchor and old.anchor:get_luaentity() then old.anchor:remove() end
+ cool_rope.webs[name] = nil
+ cool_rope.projectiles[name] = nil
  local anchor_pos = anchor and anchor:get_pos()
  if not anchor_pos then return end
  local distance = vector.distance(player:get_pos(), anchor_pos)
@@ -43,7 +47,7 @@ function cool_rope.attach_web(player, anchor)
   anchor=anchor,
   length=math.max(2, math.min(cool_rope.settings.max_range, distance * 0.97)),
   line_timer=0,
-  reeling=false,
+  reeling=true,
  }
 end
 
@@ -52,6 +56,11 @@ function cool_rope.stop_web(name)
  if web then
   if web.anchor and web.anchor:get_luaentity() then web.anchor:remove() end
   cool_rope.webs[name] = nil
+ end
+ local projectile = cool_rope.projectiles[name]
+ if projectile then
+  if projectile:get_pos() then projectile:remove() end
+  cool_rope.projectiles[name] = nil
  end
 end
 
@@ -67,20 +76,28 @@ function cool_rope.update_swing(player, dt)
  if distance > 0.01 then
   local outward = vector.divide(delta, distance)
   local velocity = player:get_velocity()
-  -- Constrain only the outward radial velocity so tangential momentum remains.
   local radial_velocity = vector.dot(velocity, outward)
+
+  -- A rope cannot push the player outward once taut; preserve sideways speed
+  -- to create a pendulum instead of snapping the player to the anchor.
   if distance >= web.length and radial_velocity > 0 then
    velocity = vector.subtract(velocity, vector.multiply(outward, radial_velocity))
    player:set_velocity(velocity)
   end
+
+  if web.reeling then
+   web.length = math.max(2, web.length - 5 * dt)
+   -- Smooth inward acceleration while held, with a speed cap to avoid runaway.
+   local inward_speed = math.max(0, -vector.dot(velocity, outward))
+   if inward_speed < 10 then
+    player:add_velocity(vector.multiply(outward, -math.min(8, (10 - inward_speed) * 2) * dt))
+   end
+  end
+
   local stretch = math.max(0, distance - web.length)
   if stretch > 0 then
-   local correction = math.min(24, stretch * 12)
+   local correction = math.min(30, stretch * 14)
    player:add_velocity(vector.multiply(outward, -correction * dt))
-  end
-  if web.reeling then
-   web.length = math.max(2, web.length - 7 * dt)
-   player:add_velocity(vector.multiply(outward, -math.min(12, 8 * dt)))
   end
  end
  web.line_timer = (web.line_timer or 0) + dt

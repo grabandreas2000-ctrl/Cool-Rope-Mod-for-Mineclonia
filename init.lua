@@ -4,6 +4,7 @@ cool_rope = {
     modpath = modpath,
     players = {},
     webs = {},
+    projectiles = {},
     accum = 0
 }
 
@@ -67,21 +68,19 @@ core.register_globalstep(function(dt)
         local state = cool_rope.players[name]
         if state and state.active then
             local controls = player:get_player_control()
-            local place_pressed = controls.place == true
-            local dig_pressed = controls.dig == true
-            if place_pressed and not state.place_was_down then
-                if cool_rope.webs[name] then
-                    local web = cool_rope.webs[name]
-                    web.reeling = not web.reeling
-                else
-                    cool_rope.try_web_shot(player)
-                end
-            end
-            if dig_pressed and not state.dig_was_down and cool_rope.webs[name] then
+            local holding_place = controls.place == true
+
+            -- Shoot once when the button is first pressed. Keep the rope/projectile
+            -- alive only while held; releasing cancels a flying shot or attached rope.
+            if holding_place and not state.place_was_down then
+                cool_rope.try_web_shot(player)
+            elseif not holding_place and state.place_was_down then
                 cool_rope.stop_web(name)
             end
-            state.place_was_down = place_pressed
-            state.dig_was_down = dig_pressed
+            local web = cool_rope.webs[name]
+            if web then web.reeling = holding_place end
+            state.place_was_down = holding_place
+
             cool_rope.update_swing(player, dt)
             cool_rope.update_wall_crawl(player, controls, dt)
             cool_rope.update_spider_sense(player, dt)
@@ -120,7 +119,6 @@ local function find_test_spawn(player)
     return vector.add(player:get_pos(), {x=0, y=1, z=0})
 end
 
--- Available to players for testing; the test creature spawns nearby on a clear floor.
 core.register_chatcommand("cool_rope_test_spider", {
     description = "Spawn a test radioactive crawler nearby",
     func = function(name)
