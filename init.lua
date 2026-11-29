@@ -143,7 +143,7 @@ core.register_chatcommand("cool_rope_test_spider", {
             {x = 0, y = 1, z = 2}
         )
 
-        core.add_entity(pos, "cool_rope:super_hero_creature")
+        core.add_entity(pos, "cool_rope:radioactive_spider")
 
         return true,
             "Test-Kreatur gespawnt. Mit ihr interagieren, um die Kräfte zu testen."
