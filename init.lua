@@ -5,6 +5,7 @@ cool_rope = {
     players = {},
     webs = {},
     projectiles = {},
+    shot_ids = {},
     accum = 0
 }
 
@@ -68,10 +69,10 @@ core.register_globalstep(function(dt)
         local state = cool_rope.players[name]
         if state and state.active then
             local controls = player:get_player_control()
+            -- Luanti maps both PC right-click and the mobile place control here.
             local holding_place = controls.place == true
 
-            -- Shoot once when the button is first pressed. Keep the rope/projectile
-            -- alive only while held; releasing cancels a flying shot or attached rope.
+            -- Fire once on press; the shot and its rope exist only while held.
             if holding_place and not state.place_was_down then
                 cool_rope.try_web_shot(player)
             elseif not holding_place and state.place_was_down then
@@ -86,6 +87,8 @@ core.register_globalstep(function(dt)
             cool_rope.update_spider_sense(player, dt)
             cool_rope.update_abilities(player, dt, controls)
             cool_rope.update_hud(player)
+        elseif state then
+            state.place_was_down = false
         end
     end
     cool_rope.update_webbed()
