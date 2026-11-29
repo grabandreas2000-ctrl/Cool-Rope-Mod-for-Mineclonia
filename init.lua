@@ -70,13 +70,16 @@ core.register_globalstep(function(dt)
         if state and state.active then
             local controls = player:get_player_control()
             -- PC left-click is dig; mobile touch controls can report place.
-            -- Treat either as a press-toggle, not a hold action.
+            -- Each new press replaces the current shot/rope with a fresh shot.
             local web_button_down = controls.dig == true or controls.place == true
             if web_button_down and not state.web_button_was_down then
                 if state.web_active then
                     cool_rope.stop_web(name)
-                elseif cool_rope.try_web_shot(player) then
+                end
+                if cool_rope.try_web_shot(player) then
                     state.web_active = true
+                else
+                    state.web_active = false
                 end
             end
             state.web_button_was_down = web_button_down

@@ -5,12 +5,12 @@ A Luanti/Mineclonia mod featuring a web projectile and an original radioactive c
 ## Controls
 
 - With an empty main hand, press PC left-click once to shoot a web.
-- Press PC left-click again to remove the projectile or attached rope.
-- On mobile, tap the place/touch control once to shoot and again to remove the web.
-- A web attached to a block pulls the player toward the anchor and allows pendulum movement until toggled off.
+- Press PC left-click again while the web is deployed to remove it and immediately fire a fresh web.
+- On mobile, tap the place/touch control to shoot; tap again to replace the current web.
+- The rope reels in strongly while preserving tangential momentum for pendulum movement.
 - Hold `Aux1` near a wall or ceiling to crawl.
 - Run `/cool_rope_test_spider` to spawn a test crawler nearby.
 
 ## Notes
 
-The web line is tracked independently for each player. Projectile collision uses a swept raycast between server updates to reduce missed hits. Rope movement uses capped acceleration and a soft length constraint to preserve sideways momentum.
+The web line is tracked independently for each player. Projectile collision uses a swept raycast between server updates to reduce missed hits. Rope movement uses capped, damped tension and a soft length constraint for more responsive swinging.

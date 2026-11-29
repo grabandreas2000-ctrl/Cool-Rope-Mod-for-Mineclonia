@@ -131,33 +131,35 @@ function cool_rope.update_swing(player, dt)
         local velocity = player:get_velocity() or {x=0,y=0,z=0}
         local radial_velocity = vector.dot(velocity, outward)
 
-        -- Remove only outward velocity when the rope is taut; tangential motion
-        -- remains intact and gravity naturally produces a pendulum swing.
+        -- A taut rope constrains only motion along its length, preserving the
+        -- tangential velocity needed for a natural pendulum swing.
         if distance >= web.length and radial_velocity > 0 then
             velocity = vector.subtract(velocity, vector.multiply(outward, radial_velocity))
             player:set_velocity(velocity)
             radial_velocity = 0
         end
 
-        -- Reel smoothly toward the anchor while keeping a useful minimum length.
-        web.length = math.max(2, web.length - 2.5 * dt)
+        -- Reel in decisively, but smoothly: shorten the rope and accelerate
+        -- toward the anchor until the player reaches a safe inward speed.
+        web.length = math.max(2, web.length - 4.5 * dt)
         local inward_speed = math.max(0, -radial_velocity)
-        if inward_speed < 8 then
-            local pull = math.min(cool_rope.settings.swing_strength, (8 - inward_speed) * 1.5)
+        if inward_speed < 14 then
+            local pull = math.min(22, (14 - inward_speed) * 2.2)
             player:add_velocity(vector.multiply(outward, -pull * dt))
         end
 
-        -- Softly correct rope stretch instead of teleporting the player. A small
-        -- damping factor prevents oscillation from building up at the rope limit.
+        -- Rope tension increases with stretch and outward speed. This acts like
+        -- a damped spring, rather than snapping the player back to the rope.
         local stretch = math.max(0, distance - web.length)
         if stretch > 0 then
-            local correction = math.min(24, stretch * 10 + math.max(0, radial_velocity) * 2)
-            player:add_velocity(vector.multiply(outward, -correction * dt))
+            local outward_speed = math.max(0, radial_velocity)
+            local tension = math.min(48, stretch * 20 + outward_speed * 5)
+            player:add_velocity(vector.multiply(outward, -tension * dt))
         end
     end
 
     web.line_timer = (web.line_timer or 0) + dt
-    if web.line_timer >= 0.08 then
+    if web.line_timer >= 0.06 then
         web.line_timer = 0
         cool_rope.draw_web_line(position, anchor_pos)
     end
