@@ -19,7 +19,7 @@ local configured_spawn_chance = tonumber(core.settings:get("cool_rope_spider_spa
 cool_rope.settings = {
     enabled = core.settings:get_bool("cool_rope_enabled", true),
     projectile_speed = tonumber(core.settings:get("cool_rope_projectile_speed")) or 24,
-    max_range = tonumber(core.settings:get("cool_rope_max_range")) or 30,
+    max_range = tonumber(core.settings:get("cool_rope_max_range")) or 50,
     hand_range = tonumber(core.settings:get("mcl_hand_range") or "")
         or tonumber(core.settings:get("cool_rope_hand_range") or "") or 4.5,
     swing_strength = tonumber(core.settings:get("cool_rope_swing_strength")) or 9,
@@ -84,13 +84,16 @@ core.register_globalstep(function(dt)
             end
             state.web_button_was_down = dig_down
 
-            -- Place is the right-click button on PC and the touch action on
-            -- mobile. A sustained press is the explicit cancel gesture; a short
-            -- tap is treated as the mobile shoot/replace action on release.
+            -- A place/touch press removes the current web immediately. If it is
+            -- a short mobile tap, the release starts a fresh shot; if the user
+            -- holds it, mark it handled so release cannot accidentally re-fire.
             if place_down then
                 if not state.web_place_was_down then
                     state.web_place_held = 0
                     state.web_place_handled = false
+                    if state.web_active or cool_rope.webs[name] or cool_rope.projectiles[name] then
+                        cool_rope.stop_web(name)
+                    end
                 end
                 state.web_place_held = (state.web_place_held or 0) + dt
                 if not state.web_place_handled and state.web_place_held >= 0.25 then
