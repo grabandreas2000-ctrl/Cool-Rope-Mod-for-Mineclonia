@@ -1,3 +1,9 @@
+local function empty_main_hand(player)
+ local inventory = player:get_inventory()
+ local stack = inventory and inventory:get_stack("main", player:get_wield_index())
+ return stack ~= nil and stack:is_empty()
+end
+
 local function ray_target(player)
  local eye = vector.add(player:get_pos(), {x=0,y=1.5,z=0})
  local finish = vector.add(eye, vector.multiply(player:get_look_dir(), cool_rope.settings.max_range))
@@ -14,16 +20,16 @@ local function ray_target(player)
 end
 
 function cool_rope.try_web_shot(player)
- if not cool_rope.has_powers(player) then return false end
+ if not cool_rope.has_powers(player) or not empty_main_hand(player) then return false end
  local origin = vector.add(player:get_pos(), {x=0,y=1.35,z=0})
- local dir = player:get_look_dir()
+ local direction = player:get_look_dir()
  local target = ray_target(player)
- -- Fire even when the ray has no immediate target: the moving projectile can
- -- still hit geometry as it travels, which makes touch taps feel responsive.
+ -- The projectile can fly even when the initial ray has no hit; its own swept
+ -- raycast detects blocks it reaches during flight.
  local data = core.serialize({owner=player:get_player_name(), target=target and target.object and "object" or "node"})
- local obj = core.add_entity(origin, "cool_rope:web_projectile", data)
- if not obj then return false end
- obj:set_velocity(vector.multiply(dir, cool_rope.settings.projectile_speed))
+ local projectile = core.add_entity(origin, "cool_rope:web_projectile", data)
+ if not projectile then return false end
+ projectile:set_velocity(vector.multiply(direction, cool_rope.settings.projectile_speed))
  return true
 end
 
@@ -54,20 +60,20 @@ function cool_rope.update_swing(player, dt)
  local web = cool_rope.webs[name]
  if not web then return end
  if not web.anchor or not web.anchor:get_pos() then cool_rope.webs[name] = nil; return end
- local p, a = player:get_pos(), web.anchor:get_pos()
- local delta = vector.subtract(p, a)
- local dist = vector.length(delta)
- if dist > cool_rope.settings.max_range + 2 then cool_rope.stop_web(name); return end
- if dist > 0.01 then
-  local outward = vector.divide(delta, dist)
+ local position, anchor_pos = player:get_pos(), web.anchor:get_pos()
+ local delta = vector.subtract(position, anchor_pos)
+ local distance = vector.length(delta)
+ if distance > cool_rope.settings.max_range + 2 then cool_rope.stop_web(name); return end
+ if distance > 0.01 then
+  local outward = vector.divide(delta, distance)
   local velocity = player:get_velocity()
-  -- Enforce the rope constraint without removing tangential swing momentum.
-  local radial = vector.dot(velocity, outward)
-  if dist >= web.length and radial > 0 then
-   velocity = vector.subtract(velocity, vector.multiply(outward, radial))
+  -- Constrain only the outward radial velocity so tangential momentum remains.
+  local radial_velocity = vector.dot(velocity, outward)
+  if distance >= web.length and radial_velocity > 0 then
+   velocity = vector.subtract(velocity, vector.multiply(outward, radial_velocity))
    player:set_velocity(velocity)
   end
-  local stretch = math.max(0, dist - web.length)
+  local stretch = math.max(0, distance - web.length)
   if stretch > 0 then
    local correction = math.min(24, stretch * 12)
    player:add_velocity(vector.multiply(outward, -correction * dt))
@@ -80,6 +86,6 @@ function cool_rope.update_swing(player, dt)
  web.line_timer = (web.line_timer or 0) + dt
  if web.line_timer >= 0.08 then
   web.line_timer = 0
-  cool_rope.draw_web_line(p, a)
+  cool_rope.draw_web_line(position, anchor_pos)
  end
 end

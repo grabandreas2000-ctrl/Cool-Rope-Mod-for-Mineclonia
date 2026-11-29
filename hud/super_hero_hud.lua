@@ -8,8 +8,8 @@ function cool_rope.update_hud(player)
  local text = "[ COOL ROPE ]\n" .. sense .. "\n" .. rope .. "\nPOWERS: ACTIVE"
  if not state.hud_icon then
   state.hud_icon = player:hud_add({
-   hud_elem_type="image", position={x=0.025,y=0.94}, offset={x=0,y=0},
-   text="cool_rope_hud_spider.png", scale={x=0.5,y=0.5}, alignment={x=0,y=0},
+   hud_elem_type="image", position={x=0.01,y=0.99}, offset={x=2,y=-2},
+   text="cool_rope_hud_spider.png", scale={x=0.016,y=0.016}, alignment={x=0,y=1},
   })
  end
  if not state.hud then
@@ -24,7 +24,7 @@ function cool_rope.update_hud(player)
  end
 end
 function cool_rope.remove_hud(player)
- local s = cool_rope.players[player:get_player_name()]
- if s and s.hud then player:hud_remove(s.hud); s.hud=nil end
- if s and s.hud_icon then player:hud_remove(s.hud_icon); s.hud_icon=nil end
+ local state = cool_rope.players[player:get_player_name()]
+ if state and state.hud then player:hud_remove(state.hud); state.hud=nil end
+ if state and state.hud_icon then player:hud_remove(state.hud_icon); state.hud_icon=nil end
 end

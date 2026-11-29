@@ -9,12 +9,10 @@ cool_rope = {
 
 local S = core.get_translator and core.get_translator("cool_rope")
     or function(s) return s end
-
 cool_rope.S = S
 
 local configured_spawn_chance = tonumber(core.settings:get("cool_rope_spider_spawn_chance"))
-    or tonumber(core.settings:get("cool_rope_super_hero_spawn_chance"))
-    or 0.05
+    or tonumber(core.settings:get("cool_rope_super_hero_spawn_chance")) or 0.05
 
 cool_rope.settings = {
     enabled = core.settings:get_bool("cool_rope_enabled", true),
@@ -27,22 +25,12 @@ cool_rope.settings = {
 }
 
 for _, file in ipairs({
-    "player/persistence.lua",
-    "player/abilities.lua",
-    "player/dodge.lua",
-    "player/damage.lua",
-    "player/combat.lua",
-    "player/hero_sense.lua",
-    "player/web_fetter.lua",
-    "player/web_swinging.lua",
-    "player/wall_crawling.lua",
-    "entities/web_anchor.lua",
-    "entities/web_projectile.lua",
-    "entities/radioactive_creature.lua",
-    "entities/web_knot.lua",
-    "items/super_hero_restore.lua",
-    "hud/super_hero_hud.lua",
-    "effects/particles.lua"
+    "player/persistence.lua", "player/abilities.lua", "player/dodge.lua",
+    "player/damage.lua", "player/combat.lua", "player/hero_sense.lua",
+    "player/web_fetter.lua", "player/web_swinging.lua", "player/wall_crawling.lua",
+    "entities/web_anchor.lua", "entities/web_projectile.lua",
+    "entities/radioactive_creature.lua", "entities/web_knot.lua",
+    "items/super_hero_restore.lua", "hud/super_hero_hud.lua", "effects/particles.lua"
 }) do
     dofile(modpath .. "/" .. file)
 end
@@ -51,20 +39,17 @@ core.register_on_joinplayer(function(player)
     cool_rope.load_player(player)
     cool_rope.update_hud(player)
 end)
-
 core.register_on_leaveplayer(function(player)
     cool_rope.stop_web(player:get_player_name())
     cool_rope.remove_hud(player)
     cool_rope.players[player:get_player_name()] = nil
 end)
-
 core.register_on_dieplayer(function(player)
     cool_rope.deactivate(player, false)
 end)
-
 core.register_on_respawnplayer(function(player)
-    local m = player:get_meta()
-    if m:get_int("cool_rope_ever_bitten") == 1 and m:get_int("cool_rope_active") == 0 then
+    local meta = player:get_meta()
+    if meta:get_int("cool_rope_ever_bitten") == 1 and meta:get_int("cool_rope_active") == 0 then
         cool_rope.give_restore(player)
     end
 end)
@@ -74,8 +59,6 @@ core.register_globalstep(function(dt)
     local limit = tonumber(core.get_mapgen_setting("mapgen_limit")) or 31000
     for _, player in ipairs(core.get_connected_players()) do
         local pos = player:get_pos()
-        -- Some Mineclonia versions report void damage as ordinary fall damage,
-        -- so explicitly kill at the bottom of the map instead of trusting the reason.
         if pos and pos.y <= -limit + 8 and player:get_hp() > 0 then
             player:set_hp(0, {type="void", from="cool_rope_void"})
         end
@@ -84,17 +67,25 @@ core.register_globalstep(function(dt)
         local state = cool_rope.players[name]
         if state and state.active then
             local controls = player:get_player_control()
-            local pressed = controls.place == true
-            if pressed and not state.place_was_down then
+            local place_pressed = controls.place == true
+            local dig_pressed = controls.dig == true
+
+            -- Right-click / place edge fires only with an empty main hand.
+            if place_pressed and not state.place_was_down then
                 if cool_rope.webs[name] then
-                    -- A second tap toggles reeling in while preserving the web line.
                     local web = cool_rope.webs[name]
                     web.reeling = not web.reeling
                 else
                     cool_rope.try_web_shot(player)
                 end
             end
-            state.place_was_down = pressed
+            -- Left-click / dig edge releases the attached line.
+            if dig_pressed and not state.dig_was_down and cool_rope.webs[name] then
+                cool_rope.stop_web(name)
+            end
+
+            state.place_was_down = place_pressed
+            state.dig_was_down = dig_pressed
             cool_rope.update_swing(player, dt)
             cool_rope.update_wall_crawl(player, controls, dt)
             cool_rope.update_spider_sense(player, dt)
