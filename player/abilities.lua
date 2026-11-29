@@ -24,13 +24,12 @@ function cool_rope.apply_physics(player, gravity_override)
  local base = get_base(player)
  player:set_physics_override({
   speed=base.speed * 4,
-  jump=base.jump * 10,
+  jump=base.jump * 2,
   gravity=gravity_override or base.gravity,
  })
 end
 
 function cool_rope.restore_physics(player)
- local m = player:get_meta()
  local base = get_base(player)
  player:set_physics_override({speed=base.speed, jump=base.jump, gravity=base.gravity})
 end
@@ -39,7 +38,6 @@ function cool_rope.update_abilities(player, dt, controls)
  local state = cool_rope.players[player:get_player_name()]
  if not state then return end
  state.regen = (state.regen or 0) + dt
- -- Verbesserte Luftkontrolle: nur horizontale Beschleunigung, keine Positions-Teleports.
  if controls and ((controls.movement_x or 0) ~= 0 or (controls.movement_y or 0) ~= 0) then
   local pos = player:get_pos()
   local below = core.get_node_or_nil({x=pos.x, y=pos.y-0.15, z=pos.z})
