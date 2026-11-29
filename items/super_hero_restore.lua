@@ -1,6 +1,6 @@
 -- Persönlicher Wiederherstellungsblock. Die Besitzer-ID bleibt im Item-Metadatum erhalten.
 core.register_node("cool_rope:spiderman_restore", {
- description = "Persönlicher Spider-Man-Wiederherstellungsblock",
+ description = "Persönlicher Superhero-Wiederherstellungsblock",
  tiles = {"cool_rope_restore_block.png"},
  is_ground_content = false,
  groups = {cracky=2, oddly_breakable_by_hand=1},
