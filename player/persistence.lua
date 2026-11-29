@@ -2,9 +2,9 @@ local function meta(player) return player:get_meta() end
 
 function cool_rope.new_state(active)
  return {
-  active = active == true, place_was_down = false, regen = 0,
-  sense_timer = 0, sense_cooldown = 0, sense_active = false,
-  wall = false, wall_detach_timer = 0, ability_timer = 0, hud = nil,
+  active=active == true, place_was_down=false, dig_was_down=false, regen=0,
+  sense_timer=0, sense_cooldown=0, sense_active=false,
+  wall=false, wall_detach_timer=0, ability_timer=0, hud=nil,
  }
 end
 
@@ -16,14 +16,14 @@ function cool_rope.load_player(player)
 end
 
 function cool_rope.has_powers(player)
- local s = cool_rope.players[player:get_player_name()]
- return s ~= nil and s.active == true
+ local state = cool_rope.players[player:get_player_name()]
+ return state ~= nil and state.active == true
 end
 
 function cool_rope.make_restore_stack(owner)
  local stack = ItemStack("cool_rope:spiderman_restore")
  stack:get_meta():set_string("cool_rope_owner", owner)
- stack:get_meta():set_string("description", "Persönlicher Spider-Man-Wiederherstellungsblock (" .. owner .. ")")
+ stack:get_meta():set_string("description", "Personal ability restoration block (" .. owner .. ")")
  return stack
 end
 
@@ -34,9 +34,7 @@ function cool_rope.give_restore(player)
  if not inv then return end
  local stack = cool_rope.make_restore_stack(player:get_player_name())
  local leftover = inv:add_item("main", stack)
- if not leftover:is_empty() then
-  core.add_item(player:get_pos(), leftover)
- end
+ if not leftover:is_empty() then core.add_item(player:get_pos(), leftover) end
  m:set_int("cool_rope_restore_pending", 1)
 end
 
@@ -57,7 +55,7 @@ function cool_rope.deactivate(player, give_restore)
  local name = player:get_player_name()
  local state = cool_rope.players[name]
  cool_rope.stop_web(name)
- if state then state.active = false; state.wall = false end
+ if state then state.active=false; state.wall=false end
  cool_rope.restore_physics(player)
  meta(player):set_int("cool_rope_active", 0)
  cool_rope.remove_hud(player)

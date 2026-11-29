@@ -69,8 +69,6 @@ core.register_globalstep(function(dt)
             local controls = player:get_player_control()
             local place_pressed = controls.place == true
             local dig_pressed = controls.dig == true
-
-            -- Right-click / place edge fires only with an empty main hand.
             if place_pressed and not state.place_was_down then
                 if cool_rope.webs[name] then
                     local web = cool_rope.webs[name]
@@ -79,11 +77,9 @@ core.register_globalstep(function(dt)
                     cool_rope.try_web_shot(player)
                 end
             end
-            -- Left-click / dig edge releases the attached line.
             if dig_pressed and not state.dig_was_down and cool_rope.webs[name] then
                 cool_rope.stop_web(name)
             end
-
             state.place_was_down = place_pressed
             state.dig_was_down = dig_pressed
             cool_rope.update_swing(player, dt)
@@ -98,15 +94,40 @@ end)
 
 core.log("action", "[cool_rope] Cool Rope loaded")
 
+local function find_test_spawn(player)
+    local origin = vector.round(player:get_pos())
+    for radius = 0, 4 do
+        for x = -radius, radius do
+            for z = -radius, radius do
+                if radius == 0 or math.abs(x) == radius or math.abs(z) == radius then
+                    local ground_pos = {x=origin.x+x, y=origin.y-1, z=origin.z+z}
+                    local spawn_pos = {x=origin.x+x, y=origin.y, z=origin.z+z}
+                    local head_pos = {x=origin.x+x, y=origin.y+1, z=origin.z+z}
+                    local ground = core.get_node_or_nil(ground_pos)
+                    local floor_def = ground and core.registered_nodes[ground.name]
+                    local feet = core.get_node_or_nil(spawn_pos)
+                    local head = core.get_node_or_nil(head_pos)
+                    local feet_def = feet and core.registered_nodes[feet.name]
+                    local head_def = head and core.registered_nodes[head.name]
+                    if floor_def and floor_def.walkable and feet_def and not feet_def.walkable
+                        and head_def and not head_def.walkable then
+                        return spawn_pos
+                    end
+                end
+            end
+        end
+    end
+    return vector.add(player:get_pos(), {x=0, y=1, z=0})
+end
+
+-- Available to players for testing; the test creature spawns nearby on a clear floor.
 core.register_chatcommand("cool_rope_test_spider", {
-    description = "Spawn a test radioactive crawler",
-    privs = {server = true},
+    description = "Spawn a test radioactive crawler nearby",
     func = function(name)
         local player = core.get_player_by_name(name)
         if not player then return false, "Player not found." end
-        local pos = vector.add(player:get_pos(), {x=0, y=1, z=2})
-        local obj = core.add_entity(pos, "cool_rope:radioactive_spider")
-        if not obj then return false, "Could not spawn the crawler here." end
-        return true, "Test crawler spawned. Interact with it to activate the abilities."
+        local obj = core.add_entity(find_test_spawn(player), "cool_rope:radioactive_spider")
+        if not obj then return false, "Could not spawn the crawler. Try standing in an open area." end
+        return true, "Test crawler spawned nearby. Right-click it to activate the abilities."
     end,
 })
