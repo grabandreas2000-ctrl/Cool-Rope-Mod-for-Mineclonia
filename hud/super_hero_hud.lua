@@ -8,8 +8,8 @@ function cool_rope.update_hud(player)
  local text = "[ COOL ROPE ]\n" .. sense .. "\n" .. rope .. "\nPOWERS: ACTIVE"
  if not state.hud_icon then
   state.hud_icon = player:hud_add({
-   hud_elem_type="image", position={x=0.025,y=0.045}, offset={x=0,y=0},
-   text="cool_rope_hud_spider.png", scale={x=2,y=2}, alignment={x=0,y=0},
+   hud_elem_type="image", position={x=0.025,y=0.94}, offset={x=0,y=0},
+   text="cool_rope_hud_spider.png", scale={x=0.5,y=0.5}, alignment={x=0,y=0},
   })
  end
  if not state.hud then
