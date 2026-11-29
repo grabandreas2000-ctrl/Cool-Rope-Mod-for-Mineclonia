@@ -56,6 +56,11 @@ core.register_on_respawnplayer(function(player)
     end
 end)
 
+local function shoot_fresh_web(player, name, state)
+    cool_rope.stop_web(name)
+    state.web_active = cool_rope.try_web_shot(player)
+end
+
 core.register_globalstep(function(dt)
     if not cool_rope.settings.enabled then return end
     local limit = tonumber(core.get_mapgen_setting("mapgen_limit")) or 31000
@@ -69,20 +74,37 @@ core.register_globalstep(function(dt)
         local state = cool_rope.players[name]
         if state and state.active then
             local controls = player:get_player_control()
-            -- PC left-click is dig; mobile touch controls can report place.
-            -- Each new press replaces the current shot/rope with a fresh shot.
-            local web_button_down = controls.dig == true or controls.place == true
-            if web_button_down and not state.web_button_was_down then
-                if state.web_active then
-                    cool_rope.stop_web(name)
-                end
-                if cool_rope.try_web_shot(player) then
-                    state.web_active = true
-                else
-                    state.web_active = false
-                end
+            local dig_down = controls.dig == true
+            local place_down = controls.place == true
+
+            -- PC left-click fires on its press edge. Every press replaces the
+            -- player's existing projectile or rope with one new independent shot.
+            if dig_down and not state.web_button_was_down then
+                shoot_fresh_web(player, name, state)
             end
-            state.web_button_was_down = web_button_down
+            state.web_button_was_down = dig_down
+
+            -- Place is the right-click button on PC and the touch action on
+            -- mobile. A sustained press is the explicit cancel gesture; a short
+            -- tap is treated as the mobile shoot/replace action on release.
+            if place_down then
+                if not state.web_place_was_down then
+                    state.web_place_held = 0
+                    state.web_place_handled = false
+                end
+                state.web_place_held = (state.web_place_held or 0) + dt
+                if not state.web_place_handled and state.web_place_held >= 0.25 then
+                    cool_rope.stop_web(name)
+                    state.web_place_handled = true
+                end
+            elseif state.web_place_was_down and not state.web_place_handled then
+                shoot_fresh_web(player, name, state)
+            end
+            state.web_place_was_down = place_down
+            if not place_down then
+                state.web_place_held = 0
+                state.web_place_handled = false
+            end
 
             cool_rope.update_swing(player, dt)
             cool_rope.update_wall_crawl(player, controls, dt)
@@ -91,6 +113,9 @@ core.register_globalstep(function(dt)
             cool_rope.update_hud(player)
         elseif state then
             state.web_button_was_down = false
+            state.web_place_was_down = false
+            state.web_place_held = 0
+            state.web_place_handled = false
         end
     end
     cool_rope.update_webbed()

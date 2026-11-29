@@ -8,7 +8,8 @@ local function ray_target(player)
     local player_pos = player:get_pos()
     if not player_pos then return nil end
     local eye = vector.add(player_pos, {x=0,y=1.5,z=0})
-    local finish = vector.add(eye, vector.multiply(player:get_look_dir(), cool_rope.settings.max_range))
+    local look = player:get_look_dir()
+    local finish = vector.add(eye, vector.multiply(look, cool_rope.settings.max_range))
     for hit in core.raycast(eye, finish, true, true) do
         if hit.type == "node" and hit.under then
             return hit
@@ -22,6 +23,8 @@ end
 function cool_rope.try_web_shot(player)
     local name = player:get_player_name()
     if not cool_rope.has_powers(player) or not empty_main_hand(player) then return false end
+    -- The caller replaces any old shot first. This guard also protects against
+    -- duplicate input events and delayed callbacks creating a second projectile.
     if cool_rope.webs[name] or cool_rope.projectiles[name] then return false end
 
     local player_pos = player:get_pos()
@@ -95,8 +98,8 @@ function cool_rope.stop_web(name)
     if state then state.web_active = false end
     local web = cool_rope.webs[name]
     if web then
-        if web.anchor then web.anchor:remove() end
         cool_rope.webs[name] = nil
+        if web.anchor and web.anchor:get_pos() then web.anchor:remove() end
     end
     local projectile = cool_rope.projectiles[name]
     cool_rope.projectiles[name] = nil
@@ -107,18 +110,20 @@ function cool_rope.update_swing(player, dt)
     local name = player:get_player_name()
     local web = cool_rope.webs[name]
     if not web then return end
-    if not web.anchor or not web.anchor:get_pos() then
-        cool_rope.webs[name] = nil
-        local state = cool_rope.players[name]
-        if state then state.web_active = false end
-        return
-    end
-
-    local position, anchor_pos = player:get_pos(), web.anchor:get_pos()
-    if not position or not anchor_pos then
+    local anchor_pos = web.anchor and web.anchor:get_pos()
+    if not anchor_pos then
+        -- Clear the complete per-player web state so a lost anchor cannot leave
+        -- the player marked as attached or affect the next shot.
         cool_rope.stop_web(name)
         return
     end
+
+    local position = player:get_pos()
+    if not position then
+        cool_rope.stop_web(name)
+        return
+    end
+    dt = math.min(math.max(dt, 0), 0.1)
     local delta = vector.subtract(position, anchor_pos)
     local distance = vector.length(delta)
     if distance > cool_rope.settings.max_range + 2 then
@@ -130,30 +135,34 @@ function cool_rope.update_swing(player, dt)
         local outward = vector.divide(delta, distance)
         local velocity = player:get_velocity() or {x=0,y=0,z=0}
         local radial_velocity = vector.dot(velocity, outward)
+        local tangent_velocity = vector.subtract(velocity, vector.multiply(outward, radial_velocity))
 
-        -- A taut rope constrains only motion along its length, preserving the
-        -- tangential velocity needed for a natural pendulum swing.
+        -- A taut rope removes only outward radial velocity. Tangential momentum
+        -- is retained, allowing gravity to produce a natural pendulum arc.
         if distance >= web.length and radial_velocity > 0 then
             velocity = vector.subtract(velocity, vector.multiply(outward, radial_velocity))
             player:set_velocity(velocity)
             radial_velocity = 0
         end
 
-        -- Reel in decisively, but smoothly: shorten the rope and accelerate
-        -- toward the anchor until the player reaches a safe inward speed.
-        web.length = math.max(2, web.length - 4.5 * dt)
+        -- Reel in more strongly while keeping acceleration capped. The small
+        -- tangential drag damps oscillation without cancelling swing momentum.
+        web.length = math.max(2, web.length - 5.5 * dt)
         local inward_speed = math.max(0, -radial_velocity)
-        if inward_speed < 14 then
-            local pull = math.min(22, (14 - inward_speed) * 2.2)
+        if inward_speed < 18 then
+            local pull = math.min(30, (18 - inward_speed) * 2.5)
             player:add_velocity(vector.multiply(outward, -pull * dt))
         end
+        if vector.length(tangent_velocity) > 0.01 then
+            player:add_velocity(vector.multiply(tangent_velocity, -0.035 * dt))
+        end
 
-        -- Rope tension increases with stretch and outward speed. This acts like
-        -- a damped spring, rather than snapping the player back to the rope.
+        -- Damped rope tension responds to both extension and outward motion,
+        -- and acts only along the rope so it does not erase tangential speed.
         local stretch = math.max(0, distance - web.length)
         if stretch > 0 then
             local outward_speed = math.max(0, radial_velocity)
-            local tension = math.min(48, stretch * 20 + outward_speed * 5)
+            local tension = math.min(60, stretch * 24 + outward_speed * 6)
             player:add_velocity(vector.multiply(outward, -tension * dt))
         end
     end
