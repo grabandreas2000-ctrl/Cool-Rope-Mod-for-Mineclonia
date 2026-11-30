@@ -10,6 +10,7 @@ local swords = {
         name = "hero_sword",
         description = S("Hero Sword"),
         material = "cool_rope:hero_ingot",
+        texture = "cool_rope_green.png^[colorize:#ffd447:180",
         damage = 10,
         recipe = {
             {"", "cool_rope:hero_ingot", ""},
@@ -21,6 +22,7 @@ local swords = {
         name = "water_sword",
         description = S("Water Sword (heals on hit)"),
         material = WATER,
+        texture = "cool_rope_white.png^[colorize:#26bfff:180",
         damage = 7,
         recipe = {
             {"", WATER, ""},
@@ -32,6 +34,7 @@ local swords = {
         name = "lava_sword",
         description = S("Lava Sword (sets targets on fire)"),
         material = LAVA,
+        texture = "cool_rope_radioactive_spider.png^[colorize:#ff4b18:160",
         damage = 8,
         recipe = {
             {"", LAVA, ""},
@@ -41,9 +44,10 @@ local swords = {
     },
     {
         name = "bedrock_sword",
-        description = S("Bedrock Sword (knockback)"),
+        description = S("Bedrock Sword (massive damage and knockback)"),
         material = BEDROCK,
-        damage = 9,
+        texture = "cool_rope_restore_block.png^[colorize:#34343b:200",
+        damage = 30,
         recipe = {
             {"", BEDROCK, ""},
             {"", BEDROCK, ""},
@@ -58,8 +62,8 @@ for _, sword in ipairs(swords) do
     sword_abilities[itemname] = sword.name
     core.register_tool(itemname, {
         description = sword.description,
-        inventory_image = "cool_rope_green.png",
-        wield_image = "cool_rope_green.png",
+        inventory_image = sword.texture,
+        wield_image = sword.texture,
         tool_capabilities = {
             full_punch_interval = 0.8,
             max_drop_level = 1,
@@ -114,7 +118,8 @@ mcl_damage.register_on_damage(function(target, _, reason)
             end
             if vector.length(direction) > 0.01 then
                 direction = vector.normalize(direction)
-                target:add_velocity({x = direction.x * 8, y = 2.5, z = direction.z * 8})
+                -- Strong launch matching the sword's high damage.
+                target:add_velocity({x = direction.x * 22, y = 7, z = direction.z * 22})
             end
         end
     elseif ability == "hero_sword" then
