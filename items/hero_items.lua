@@ -8,15 +8,20 @@ local LEGGINGS = "cool_rope:leggings_hero"
 local HELMET = "cool_rope:helmet_hero"
 local BOOTS = "cool_rope:boots_hero"
 
+-- Colorized variants of this mod's own artwork make distinct item icons
+-- without bundling or copying third-party textures.
+local HERO_INGOT_TEXTURE = "cool_rope_green.png^[colorize:#ffd447:180"
+local HERO_PICK_TEXTURE = "cool_rope_restore_block.png^[colorize:#32d9a0:150"
+
 core.register_craftitem("cool_rope:hero_ingot", {
     description = S("Hero Ingot"),
-    inventory_image = "cool_rope_green.png",
+    inventory_image = HERO_INGOT_TEXTURE,
     groups = {craftitem = 1, rarity = 1},
 })
 
 core.register_craftitem(WATER, {
     description = S("Collected Water"),
-    inventory_image = "cool_rope_white.png",
+    inventory_image = "mcl_core_water_source.png",
     groups = {craftitem = 1},
 })
 core.register_craftitem(LAVA, {
@@ -67,8 +72,8 @@ end
 
 core.register_tool(HERO_PICK, {
     description = S("Hero Pickaxe"),
-    inventory_image = "cool_rope_restore_block.png",
-    wield_image = "cool_rope_restore_block.png",
+    inventory_image = HERO_PICK_TEXTURE,
+    wield_image = HERO_PICK_TEXTURE,
     tool_capabilities = hero_pickaxe_capabilities(),
     groups = {pickaxe = 1, tool = 1, rarity = 1},
 })
