@@ -32,7 +32,8 @@ for _, file in ipairs({
     "player/web_fetter.lua", "player/web_swinging.lua", "player/wall_crawling.lua",
     "entities/web_anchor.lua", "entities/web_projectile.lua",
     "entities/radioactive_creature.lua", "entities/web_knot.lua",
-    "items/super_hero_restore.lua", "hud/super_hero_hud.lua", "effects/particles.lua"
+    "items/super_hero_restore.lua", "items/hero_items.lua",
+    "hud/super_hero_hud.lua", "effects/particles.lua"
 }) do
     dofile(modpath .. "/" .. file)
 end
